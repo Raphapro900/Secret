@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Audio con Mensaje Secreto</title>
+  <style>
+    body { font-family: Arial, sans-serif; background:#111; color:#eee; text-align:center; }
+    canvas { background:#000; margin:10px; }
+    .controls { margin:20px; }
+    button { margin:5px; padding:10px; }
+  </style>
+</head>
+<body>
+  <h1>Ocultar Mensaje en Audio</h1>
+  
+  <div class="controls">
+    <input type="file" id="audioFile" accept="audio/*"><br><br>
+    <label>Tipo de mensaje:</label>
+    <select id="msgType">
+      <option value="text">Texto</option>
+      <option value="image">Imagen</option>
+      <option value="draw">Dibujo libre</option>
+    </select><br><br>
+    <textarea id="secretText" placeholder="Escribe tu mensaje secreto..."></textarea><br><br>
+    <input type="number" id="timePos" placeholder="Segundo en el audio" min="0"><br><br>
+    <button id="readyBtn">Listo</button>
+    <button id="downloadBtn">Descargar Audio</button>
+  </div>
+  
+  <h2>Espectrograma Resultado</h2>
+  <canvas id="spectrogram" width="600" height="300"></canvas>
+  
+  <script>
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    let audioBuffer = null;
+
+    document.getElementById('audioFile').addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      const arrayBuffer = await file.arrayBuffer();
+      audioBuffer = await audioCtx.decodeAudioData(arrayBuffer);
+    });
+
+    document.getElementById('readyBtn').addEventListener('click', () => {
+      const type = document.getElementById('msgType').value;
+      const text = document.getElementById('secretText').value;
+      const timePos = parseFloat(document.getElementById('timePos').value) || 0;
+      
+      const canvas = document.getElementById('spectrogram');
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0,0,canvas.width,canvas.height);
+      
+      // Simulación de espectrograma
+      for(let x=0; x<canvas.width; x+=2){
+        for(let y=0; y<canvas.height; y+=10){
+          ctx.fillStyle = `hsl(${(x+y)%360},100%,${30+Math.random()*40}%)`;
+          ctx.fillRect(x,y,2,10);
+        }
+      }
+      
+      // Incrustar mensaje secreto
+      ctx.fillStyle = "lime";
+      ctx.font = "20px monospace";
+      if(type==="text"){
+        ctx.fillText(text, 50, 50 + (timePos*10)%canvas.height);
+      } else if(type==="image"){
+        ctx.fillText("[Imagen Secreta]", 50, 100 + (timePos*10)%canvas.height);
+      } else {
+        ctx.fillText("[Dibujo Libre]", 50, 150 + (timePos*10)%canvas.height);
+      }
+    });
+
+    document.getElementById('downloadBtn').addEventListener('click', () => {
+      if(!audioBuffer) return alert("Primero sube un audio.");
+      const wavBuffer = audioBuffer.getChannelData(0); 
+      // Simulación: descarga el mismo audio
+      const blob = new Blob([wavBuffer], {type:"audio/wav"});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "audio_secreto.wav";
+      a.click();
+    });
+  </script>
+</body>
+</html>
